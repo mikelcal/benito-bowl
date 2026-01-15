@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Benito Bowl Predictions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 50%, #16213e 100%);
+      font-family: 'Outfit', 'Segoe UI', sans-serif;
+      color: #fff;
+      padding: 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .loading-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    .loading-spinner {
+      width: 50px;
+      height: 50px;
+      border: 4px solid rgba(255,215,0,0.2);
+      border-top: 4px solid #FFD700;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    .loading-text {
+      margin-top: 20px;
+      color: #FFD700;
+      font-size: 18px;
+    }
+
+    header {
+      text-align: center;
+      padding: 30px 20px;
+    }
+
+    .header-badge {
+      display: inline-block;
+      background: linear-gradient(90deg, #FF6B6B, #FFD700);
+      color: #000;
+      padding: 6px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      margin-bottom: 15px;
+      animation: pulse 2s infinite;
+    }
+
+    h1 {
+      font-size: clamp(42px, 10vw, 72px);
+      font-weight: 900;
+      background: linear-gradient(90deg, #FFD700, #FF6B6B, #FFD700);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: 0 0 60px rgba(255,215,0,0.3);
+      letter-spacing: -2px;
+      animation: shimmer 3s linear infinite;
+    }
+
+    h2 {
+      font-size: clamp(20px, 5vw, 32px);
+      font-weight: 300;
+      color: #888;
+      letter-spacing: 8px;
+      text-transform: uppercase;
+    }
+
+    .question {
+      font-size: 18px;
+      color: #ccc;
+      margin-top: 25px;
+      font-style: italic;
+    }
+
+    .total-votes {
+      margin-top: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .vote-count {
+      font-size: 48px;
+      font-weight: 800;
+      color: #FFD700;
+    }
+
+    .vote-label {
+      font-size: 14px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+    }
+
+    .poll-container {
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    .voting-prompt {
+      text-align: center;
+      color: #FFD700;
+      font-size: 16px;
+      margin-bottom: 15px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .vote-button {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      width: 100%;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,215,0,0.2);
+      border-radius: 12px;
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      color: #fff;
+      text-align: left;
+      margin-bottom: 12px;
+    }
+
+    .vote-button:hover {
+      transform: translateX(8px);
+      border-color: #FFD700;
+    }
+
+    .vote-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .candidate-emoji {
+      font-size: 28px;
+    }
+
+    .candidate-name {
+      font-size: 18px;
+      font-weight: 600;
+      flex: 1;
+    }
+
+    .candidate-tag {
+      font-size: 11px;
+      background: rgba(255,215,0,0.15);
+      color: #FFD700;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    .other-section {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .other-input {
+      flex: 1;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,215,0,0.2);
+      border-radius: 12px;
+      padding: 15px 18px;
+      color: #fff;
+      font-size: 16px;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .other-input:focus {
+      border-color: #FFD700;
+    }
+
+    .other-submit {
+      background: linear-gradient(90deg, #FFD700, #FF6B6B);
+      border: none;
+      border-radius: 12px;
+      padding: 15px 25px;
+      color: #000;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    .other-submit:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .voted-banner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: linear-gradient(90deg, rgba(76,217,100,0.15), rgba(76,217,100,0.05));
+      border: 1px solid rgba(76,217,100,0.3);
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 20px;
+      color: #4CD964;
+    }
+
+    .ranking-header {
+      display: grid;
+      grid-template-columns: 70px 1fr 80px;
+      padding: 10px 15px;
+      color: #666;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .ranking-header span:last-child {
+      text-align: right;
+    }
+
+    .result-card {
+      display: grid;
+      grid-template-columns: 70px 1fr 80px;
+      align-items: center;
+      background: rgba(255,255,255,0.02);
+      border: 1px solid rgba(255,255,255,0.05);
+      border-radius: 12px;
+      padding: 15px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+      margin-bottom: 8px;
+    }
+
+    .result-card.highlight {
+      background: rgba(255,215,0,0.08);
+      border: 1px solid rgba(255,215,0,0.3);
+    }
+
+    .result-card.leader {
+      background: linear-gradient(90deg, rgba(255,215,0,0.1), rgba(255,107,107,0.05));
+      border: 1px solid rgba(255,215,0,0.4);
+    }
+
+    .rank-section {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .rank-number {
+      font-size: 24px;
+      font-weight: 800;
+      color: #fff;
+      width: 30px;
+    }
+
+    .rank-up {
+      font-size: 10px;
+      color: #4CD964;
+      font-weight: 700;
+    }
+
+    .rank-down {
+      font-size: 10px;
+      color: #FF6B6B;
+      font-weight: 700;
+    }
+
+    .rank-same {
+      font-size: 14px;
+      color: #666;
+    }
+
+    .candidate-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .candidate-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .result-emoji {
+      font-size: 24px;
+    }
+
+    .result-name {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .tag-container {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .leader-badge {
+      font-size: 10px;
+      background: linear-gradient(90deg, #FFD700, #FF6B6B);
+      color: #000;
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-weight: 700;
+    }
+
+    .trending-badge {
+      font-size: 10px;
+      background: rgba(76,217,100,0.2);
+      color: #4CD964;
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .your-pick-badge {
+      font-size: 10px;
+      background: rgba(255,215,0,0.2);
+      color: #FFD700;
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .score-section {
+      text-align: right;
+    }
+
+    .score-number {
+      font-size: 28px;
+      font-weight: 800;
+      color: #FFD700;
+    }
+
+    .vote-count-small {
+      font-size: 11px;
+      color: #666;
+    }
+
+    .progress-bar-container {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(255,255,255,0.05);
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #FFD700, #FF6B6B);
+      transition: width 0.5s ease;
+      border-radius: 0 3px 3px 0;
+    }
+
+    .progress-bar.leader {
+      box-shadow: 0 0 10px rgba(255,215,0,0.5);
+    }
+
+    .other-entries {
+      margin-top: 20px;
+      padding: 20px;
+      background: rgba(255,255,255,0.02);
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .other-entries h4 {
+      margin: 0 0 15px 0;
+      font-size: 14px;
+      color: #FFD700;
+      font-weight: 600;
+    }
+
+    .other-entry {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      font-size: 14px;
+    }
+
+    .other-entry-count {
+      color: #666;
+      font-size: 12px;
+    }
+
+    footer {
+      text-align: center;
+      padding: 30px 20px;
+    }
+
+    .footer-text {
+      color: #666;
+      font-size: 12px;
+    }
+
+    .footer-subtext {
+      color: #444;
+      font-size: 11px;
+      margin-top: 5px;
+    }
+
+    .confetti-container {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1000;
+      overflow: hidden;
+    }
+
+    .confetti-piece {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      top: -10px;
+      animation: confettiFall 3s linear forwards;
+      border-radius: 2px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .reset-link {
+      background: rgba(255, 107, 107, 0.15);
+      border: 1px solid rgba(255, 107, 107, 0.4);
+      color: #FF6B6B;
+      font-size: 14px;
+      cursor: pointer;
+      margin-top: 20px;
+      padding: 12px 24px;
+      border-radius: 25px;
+      font-family: inherit;
+      font-weight: 600;
+      letter-spacing: 1px;
+      transition: all 0.3s ease;
+    }
+
+    .reset-link:hover {
+      background: rgba(255, 107, 107, 0.25);
+      border-color: #FF6B6B;
+      transform: scale(1.05);
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 0% center; }
+      100% { background-position: 200% center; }
+    }
+
+    @keyframes confettiFall {
+      0% {
+        transform: translateY(0) rotate(0deg);
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(100vh) rotate(720deg);
+        opacity: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Loading State -->
+  <div id="loading" class="loading-wrapper">
+    <div class="loading-spinner"></div>
+    <p class="loading-text">Loading poll...</p>
+  </div>
+
+  <!-- Main Content -->
+  <div id="main-content" class="hidden">
+    <div id="confetti-container" class="confetti-container hidden"></div>
+
+    <header>
+      <div class="header-badge">🐰 LIVE POLL</div>
+      <h1>BENITO BOWL</h1>
+      <h2>PREDICTIONS</h2>
+      <p class="question">Who will be Bad Bunny's surprise guest?</p>
+      <div class="total-votes">
+        <span id="total-vote-count" class="vote-count">0</span>
+        <span class="vote-label">total votes</span>
+      </div>
+    </header>
+
+    <div class="poll-container">
+      <!-- Voting Section (shown when user hasn't voted) -->
+      <div id="voting-section">
+        <p class="voting-prompt">Cast your vote below</p>
+        <div id="vote-buttons"></div>
+        <div class="other-section">
+          <input type="text" id="other-input" class="other-input" placeholder="Someone else? Type their name..." maxlength="50">
+          <button id="other-submit" class="other-submit" disabled>Submit Other</button>
+        </div>
+      </div>
+
+      <!-- Results Section (shown after voting) -->
+      <div id="results-section" class="hidden">
+        <div class="voted-banner">
+          <span>✓</span>
+          <span>You voted for <strong id="user-vote-name"></strong></span>
+        </div>
+
+        <div class="ranking-header">
+          <span>RANK</span>
+          <span>PREDICTION</span>
+          <span>SCORE</span>
+        </div>
+
+        <div id="results-list"></div>
+        <div id="other-entries" class="other-entries hidden">
+          <h4>🎤 Other Suggestions</h4>
+          <div id="other-entries-list"></div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 25px;">
+          <button id="reset-vote" class="reset-link" onclick="resetVote()">🔄 Change My Vote</button>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <p id="last-update" class="footer-text"></p>
+      <p class="footer-subtext">Updates in real-time</p>
+    </footer>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+  <script>
+    // ===========================================
+    // 🔧 FIREBASE CONFIGURATION
+    // ===========================================
+    // Replace these values with your Firebase project config
+    // Get this from: Firebase Console > Project Settings > Your Apps > Config
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+    // ===========================================
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+    const votesRef = database.ref('benitobowl/votes');
+
+    // Candidates data
+    const candidates = [
+      { id: 'jbalvin', name: 'J Balvin', emoji: '🇨🇴', tag: 'COLLAB KING' },
+      { id: 'cardib', name: 'Cardi B', emoji: '💅', tag: 'WILDCARD' },
+      { id: 'jlo', name: 'J-Lo', emoji: '👑', tag: 'LEGEND' },
+      { id: 'daddyyankee', name: 'Daddy Yankee', emoji: '🔥', tag: 'OG STATUS' },
+      { id: 'rickymartin', name: 'Ricky Martin', emoji: '🌟', tag: 'ICON' },
+      { id: 'rauw', name: 'Rauw Alejandro', emoji: '💜', tag: 'FAN FAVORITE' },
+      { id: 'drake', name: 'Drake', emoji: '🦉', tag: 'SURPRISE PICK' },
+      { id: 'marcanthony', name: 'Marc Anthony', emoji: '🎺', tag: 'SALSA TWIST' },
+      { id: 'noguest', name: 'No Surprise Guest', emoji: '🚫', tag: 'SOLO BENITO' },
+      { id: 'other', name: 'Other', emoji: '❓', tag: 'DARK HORSE' },
+    ];
+
+    // State
+    let votes = {};
+    let userVote = localStorage.getItem('benitobowl_vote');
+    let userOtherText = localStorage.getItem('benitobowl_other') || '';
+
+    // DOM Elements
+    const loadingEl = document.getElementById('loading');
+    const mainContentEl = document.getElementById('main-content');
+    const votingSectionEl = document.getElementById('voting-section');
+    const resultsSectionEl = document.getElementById('results-section');
+    const voteButtonsEl = document.getElementById('vote-buttons');
+    const resultsListEl = document.getElementById('results-list');
+    const totalVoteCountEl = document.getElementById('total-vote-count');
+    const userVoteNameEl = document.getElementById('user-vote-name');
+    const otherInputEl = document.getElementById('other-input');
+    const otherSubmitEl = document.getElementById('other-submit');
+    const otherEntriesEl = document.getElementById('other-entries');
+    const otherEntriesListEl = document.getElementById('other-entries-list');
+    const lastUpdateEl = document.getElementById('last-update');
+    const confettiContainerEl = document.getElementById('confetti-container');
+
+    // Initialize vote buttons
+    function initVoteButtons() {
+      candidates.filter(c => c.id !== 'other').forEach(candidate => {
+        const button = document.createElement('button');
+        button.className = 'vote-button';
+        button.innerHTML = `
+          <span class="candidate-emoji">${candidate.emoji}</span>
+          <span class="candidate-name">${candidate.name}</span>
+          <span class="candidate-tag">${candidate.tag}</span>
+        `;
+        button.addEventListener('click', () => submitVote(candidate.id));
+        voteButtonsEl.appendChild(button);
+      });
+    }
+
+    // Handle other input
+    otherInputEl.addEventListener('input', (e) => {
+      otherSubmitEl.disabled = !e.target.value.trim();
+    });
+
+    otherSubmitEl.addEventListener('click', () => {
+      if (otherInputEl.value.trim()) {
+        submitVote('other', otherInputEl.value.trim());
+      }
+    });
+
+    // Submit vote
+    async function submitVote(candidateId, otherText = '') {
+      if (userVote) return;
+
+      // Disable all buttons
+      document.querySelectorAll('.vote-button').forEach(btn => btn.disabled = true);
+      otherSubmitEl.disabled = true;
+
+      try {
+        // Increment vote count
+        const voteRef = votesRef.child(candidateId);
+        await voteRef.transaction(currentValue => (currentValue || 0) + 1);
+
+        // If "other", save the text entry
+        if (candidateId === 'other' && otherText) {
+          const otherRef = database.ref('benitobowl/otherEntries/' + otherText.toLowerCase().replace(/[^a-z0-9]/g, '_'));
+          await otherRef.transaction(current => {
+            if (current === null) {
+              return { name: otherText, count: 1 };
+            }
+            return { name: current.name, count: (current.count || 0) + 1 };
+          });
+        }
+
+        // Save to localStorage
+        localStorage.setItem('benitobowl_vote', candidateId);
+        if (otherText) {
+          localStorage.setItem('benitobowl_other', otherText);
+          userOtherText = otherText;
+        }
+        userVote = candidateId;
+
+        // Show confetti
+        showConfetti();
+
+        // Update UI
+        updateUI();
+      } catch (error) {
+        console.error('Vote failed:', error);
+        alert('Failed to submit vote. Please try again.');
+        document.querySelectorAll('.vote-button').forEach(btn => btn.disabled = false);
+        otherSubmitEl.disabled = !otherInputEl.value.trim();
+      }
+    }
+
+    // Show confetti animation
+    function showConfetti() {
+      confettiContainerEl.classList.remove('hidden');
+      confettiContainerEl.innerHTML = '';
+      
+      const colors = ['#FFD700', '#FF6B6B', '#4ECDC4', '#FF69B4', '#00D4FF'];
+      for (let i = 0; i < 50; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.animationDelay = `${Math.random() * 0.5}s`;
+        piece.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+        confettiContainerEl.appendChild(piece);
+      }
+
+      setTimeout(() => {
+        confettiContainerEl.classList.add('hidden');
+      }, 3000);
+    }
+
+    // Calculate totals and percentages
+    function getTotalVotes() {
+      return Object.values(votes).reduce((sum, count) => sum + count, 0);
+    }
+
+    function getPercentage(id) {
+      const total = getTotalVotes();
+      if (total === 0) return 0;
+      return Math.round(((votes[id] || 0) / total) * 100);
+    }
+
+    // Update the UI
+    function updateUI() {
+      const total = getTotalVotes();
+      totalVoteCountEl.textContent = total.toLocaleString();
+
+      if (userVote) {
+        // Show results
+        votingSectionEl.classList.add('hidden');
+        resultsSectionEl.classList.remove('hidden');
+
+        // Set user vote name
+        const votedCandidate = candidates.find(c => c.id === userVote);
+        userVoteNameEl.textContent = userVote === 'other' && userOtherText 
+          ? userOtherText 
+          : votedCandidate?.name || 'Unknown';
+
+        // Sort candidates by votes
+        const sorted = [...candidates].sort((a, b) => (votes[b.id] || 0) - (votes[a.id] || 0));
+
+        // Render results
+        resultsListEl.innerHTML = sorted.map((candidate, index) => {
+          const voteCount = votes[candidate.id] || 0;
+          const percentage = getPercentage(candidate.id);
+          const originalIndex = candidates.findIndex(c => c.id === candidate.id);
+          const rankChange = originalIndex - index;
+          const isUserVote = userVote === candidate.id;
+          const isLeader = index === 0 && voteCount > 0;
+          const isTrending = rankChange > 0 && voteCount > 0;
+
+          let rankIndicator = '';
+          if (rankChange > 0) {
+            rankIndicator = `<span class="rank-up">▲${rankChange}</span>`;
+          } else if (rankChange < 0) {
+            rankIndicator = `<span class="rank-down">▼${Math.abs(rankChange)}</span>`;
+          } else if (voteCount > 0) {
+            rankIndicator = `<span class="rank-same">—</span>`;
+          }
+
+          let badges = '';
+          if (isLeader) badges += '<span class="leader-badge">👑 LEADING</span>';
+          if (isTrending) badges += '<span class="trending-badge">📈 TRENDING</span>';
+          if (isUserVote) badges += '<span class="your-pick-badge">⭐ YOUR PICK</span>';
+
+          return `
+            <div class="result-card ${isUserVote ? 'highlight' : ''} ${isLeader ? 'leader' : ''}">
+              <div class="rank-section">
+                <span class="rank-number">${index + 1}</span>
+                ${rankIndicator}
+              </div>
+              <div class="candidate-section">
+                <div class="candidate-info">
+                  <span class="result-emoji">${candidate.emoji}</span>
+                  <span class="result-name">${candidate.name}</span>
+                </div>
+                <div class="tag-container">${badges}</div>
+              </div>
+              <div class="score-section">
+                <div class="score-number">${percentage}</div>
+                <div class="vote-count-small">${voteCount} vote${voteCount !== 1 ? 's' : ''}</div>
+              </div>
+              <div class="progress-bar-container">
+                <div class="progress-bar ${isLeader ? 'leader' : ''}" style="width: ${percentage}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Update timestamp
+      lastUpdateEl.textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
+    }
+
+    // Listen for vote changes (realtime)
+    function setupRealtimeListeners() {
+      votesRef.on('value', (snapshot) => {
+        votes = snapshot.val() || {};
+        updateUI();
+      });
+
+      // Listen for other entries
+      database.ref('benitobowl/otherEntries').on('value', (snapshot) => {
+        const entries = snapshot.val();
+        if (entries && userVote) {
+          const sorted = Object.values(entries)
+            .sort((a, b) => b.count - a.count)
+            .slice(0, 5);
+
+          if (sorted.length > 0) {
+            otherEntriesEl.classList.remove('hidden');
+            otherEntriesListEl.innerHTML = sorted.map(entry => `
+              <div class="other-entry">
+                <span>${entry.name}</span>
+                <span class="other-entry-count">${entry.count} vote${entry.count !== 1 ? 's' : ''}</span>
+              </div>
+            `).join('');
+          }
+        }
+      });
+    }
+
+    // Reset vote function
+    function resetVote() {
+      if (confirm('Change your vote? You can then pick again.')) {
+        localStorage.removeItem('benitobowl_vote');
+        localStorage.removeItem('benitobowl_other');
+        userVote = null;
+        userOtherText = '';
+        
+        // Show voting section, hide results
+        votingSectionEl.classList.remove('hidden');
+        resultsSectionEl.classList.add('hidden');
+        
+        // Re-enable buttons
+        document.querySelectorAll('.vote-button').forEach(btn => btn.disabled = false);
+        otherInputEl.value = '';
+        otherSubmitEl.disabled = true;
+      }
+    }
+
+    // Initialize
+    function init() {
+      initVoteButtons();
+      setupRealtimeListeners();
+
+      // Hide loading, show content
+      setTimeout(() => {
+        loadingEl.classList.add('hidden');
+        mainContentEl.classList.remove('hidden');
+        updateUI();
+      }, 500);
+    }
+
+    init();
+  </script>
+</body>
+</html>
